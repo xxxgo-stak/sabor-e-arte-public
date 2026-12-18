@@ -1,0 +1,149 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Category {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  imageUrl    String?
+  sortOrder   Int        @default(0)
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  items       MenuItem[]
+}
+
+model MenuItem {
+  id             String           @id @default(cuid())
+  name           String
+  slug           String           @unique
+  description    String?
+  price          Float
+  imageUrl       String?
+  categoryId     String
+  category       Category         @relation(fields: [categoryId], references: [id])
+  available      Boolean          @default(true)
+  featured       Boolean          @default(false)
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  reviews        Review[]
+  orderItems     OrderItem[]
+  promotionItems PromotionItem[]
+}
+
+model Order {
+  id                 String      @id @default(cuid())
+  customerName       String
+  customerPhone      String
+  customerAddress    String
+  neighborhoodOrZone String?
+  deliveryFee        Float       @default(0)
+  subtotal           Float
+  total              Float
+  status             String      @default("recebido")
+  paymentMethod      String
+  changeFor          Float?
+  notes              String?
+  whatsappSent       Boolean     @default(false)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  items              OrderItem[]
+}
+
+model OrderItem {
+  id         String   @id @default(cuid())
+  orderId    String
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  name       String
+  price      Float
+  quantity   Int
+}
+
+model Review {
+  id           String   @id @default(cuid())
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  customerName String
+  rating       Int
+  comment      String?
+  approved     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Promotion {
+  id            String          @id @default(cuid())
+  title         String
+  description   String?
+  discountType  String
+  discountValue Float
+  comboPrice    Float?
+  imageUrl      String?
+  active        Boolean         @default(true)
+  startDate     DateTime?
+  endDate       DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  items         PromotionItem[]
+}
+
+model PromotionItem {
+  id          String    @id @default(cuid())
+  promotionId String
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  menuItemId  String
+  menuItem    MenuItem  @relation(fields: [menuItemId], references: [id])
+}
+
+model DeliveryZone {
+  id     String  @id @default(cuid())
+  name   String
+  fee    Float
+  active Boolean @default(true)
+}
+
+model Settings {
+  id              String  @id @default("singleton")
+  restaurantName  String  @default("Meu Restaurante")
+  whatsappNumber  String  @default("")
+  address         String?
+  logoUrl         String?
+  businessHours   String  @default("{}")
+  minimumOrder    Float   @default(0)
+  deliveryEnabled Boolean @default(true)
+  pickupEnabled   Boolean @default(true)
+  paused          Boolean @default(false)
+}
+
+model PromoCode {
+  id            String    @id @default(cuid())
+  code          String    @unique
+  discountType  String    // "percentage" | "fixed" | "free_delivery"
+  discountValue Float     @default(0)
+  minOrder      Float     @default(0)
+  maxUses       Int?
+  usedCount     Int       @default(0)
+  active        Boolean   @default(true)
+  expiresAt     DateTime?
+  createdAt     DateTime  @default(now())
+}
